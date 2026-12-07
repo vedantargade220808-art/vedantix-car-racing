@@ -1,0 +1,35 @@
+name: Project checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install game dependencies
+        run: |
+          npm install --global pnpm@10.34.9
+          pnpm --dir racing install --frozen-lockfile
+      - name: Verify the standalone game
+        run: python3 racing/tools/build_standalone.py --check
+      - name: Reproduce the data science report
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python -m pip install -r racing/analysis/requirements.txt
+          python racing/analysis/analyze_roads.py --output "$RUNNER_TEMP/pune-analysis.md"
+          diff -u racing/analysis/pune-analysis.md "$RUNNER_TEMP/pune-analysis.md"

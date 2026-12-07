@@ -1,0 +1,12 @@
+Lamborghini Urus 3D model
+
+Model title: Lamborghini Urus
+Creator: Steven Grey (Sketchfab user Steven007)
+Source model: https://sketchfab.com/3d-models/lamborghini-urus-2650599973b649ddb4460ff6c03e4aa2
+Creator page: https://sketchfab.com/Steven007
+License: Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+License text: https://creativecommons.org/licenses/by-nc/4.0/
+
+The model files were obtained from the publicly accessible repository https://github.com/nhunguyendev/Threejs-3D-models-GLTF-loader/tree/master/gltf/lamborghini_urus, whose README provides the attribution and license. The model's embedded glTF metadata independently names the same title, creator, source and license.
+
+Changes: files are included in this local game project; the model will be scaled and oriented in the game scene as required. CC BY-NC 4.0 permits reuse only for non-commercial purposes, requires attribution, and requires changes to be indicated. Do not use this asset in a commercial game or commercial distribution unless separate permission is obtained from the creator.

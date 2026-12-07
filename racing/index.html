@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101817" />
+    <link rel="icon" href="data:," />
+    <meta name="description" content="Drive supercars, explore on foot, and play original missions across 3D Pune." />
+    <title>Vedantix Car Racing</title>
+  </head>
+  <body>
+    <div id="game-root">
+      <header class="topbar">
+        <div class="brand-lockup"><span class="brand-mark">V</span><span><b>VEDANTIX</b><small>PUNE CITY</small></span></div>
+        <div class="top-status"><span class="network-dot"></span><span id="event-name">FREE DRIVE</span><span class="top-divider"></span><span id="district-name">PUNE PETHS</span></div>
+        <button id="pause-button" class="icon-button" aria-label="Pause game" title="Pause (Esc)">Ⅱ</button>
+      </header>
+
+      <section class="objective-card glass">
+        <div class="eyebrow"><i></i><span id="objective-kicker">OPEN ROAD</span></div>
+        <h1 id="objective-title">Find your line.</h1>
+        <p id="story-brief" class="story-brief hidden"></p>
+        <p id="objective-copy">Drive real central Pune streets and explore the city.</p>
+        <div class="objective-meta"><span id="objective-progress">FREE DRIVE</span><span id="event-timer">--:--</span></div>
+        <div id="objective-marker" class="objective-marker hidden"></div>
+      </section>
+
+      <div class="telemetry">
+        <section class="speed-card glass">
+          <div class="speed-top"><span id="gear-value">D</span><button id="reverse-button" class="gear-button" type="button" title="Shift to reverse (R)" aria-label="Shift to reverse gear" aria-pressed="false">R</button><span id="speed-unit">KM/H</span></div>
+          <div class="speed-number"><b id="speed-value">000</b><small>KM/H</small></div>
+          <div class="rpm-track"><span id="rpm-fill"></span></div>
+          <div class="speed-bottom"><span>ENGINE RPM</span><span id="rpm-value">1.0</span></div>
+        </section>
+        <section class="boost-card glass"><div class="meter-heading"><span>NITROUS</span><b id="nitro-label">100%</b></div><div class="meter-rail"><i id="nitro-fill"></i></div><div class="meter-caption"><span class="keyboard-hint">HOLD SHIFT TO BOOST</span><span class="touch-hint">HOLD NITRO TO BOOST</span></div></section>
+        <section id="pulse-card" class="pulse-card glass hidden" aria-label="Pulse sidearm">
+          <div class="meter-heading"><span>PULSE SIDEARM</span><b id="pulse-charge"></b></div>
+          <div class="meter-rail"><i id="pulse-fill"></i></div>
+          <div id="pulse-caption" class="meter-caption"></div>
+        </section>
+        <section id="heat-card" class="heat-card glass hidden"><div class="meter-heading"><span>POLICE HEAT</span><b id="heat-label">0%</b></div><div class="meter-rail"><i id="heat-fill"></i></div><div class="meter-caption" id="police-distance">INTERCEPTORS: 1</div></section>
+      </div>
+
+      <section class="map-card glass"><div class="map-heading"><span>PUNE · CENTRAL</span><span class="north-mark">N</span></div><canvas id="minimap" width="220" height="220" aria-label="OpenStreetMap road network and race route in central Pune"></canvas><div class="map-legend"><span><i class="you-dot"></i> YOU</span><span><i class="gate-dot"></i> CHECKPOINT</span><span><i class="cop-dot"></i> PURSUIT</span></div><div class="map-credit">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · ODbL 1.0<span class="map-asset-credit"><br />Urus © Steven Grey · CC BY-NC 4.0<br />Chiron © ALIEEEN · CC BY 4.0</span></div></section>
+      <div class="announcements">
+        <div id="interaction-toast" class="toast hidden" role="status"></div>
+        <aside id="dialogue" class="dialogue glass hidden" role="status"><span id="dialogue-speaker"></span><p id="dialogue-line"></p></aside>
+      </div>
+      <aside id="custody-card" class="custody-card hidden" aria-live="polite"><small>PUNE CITY POLICE</small><strong id="custody-title">In custody</strong><span id="custody-status"></span></aside>
+      <div id="vehicle-actions" class="vehicle-actions hidden">
+        <button type="button" id="interact-button" class="action-button glass"><kbd>E</kbd><span id="interact-label">Exit car</span></button>
+        <button type="button" id="pulse-button" class="action-button glass hidden"><kbd>Q</kbd><span id="pulse-label">Draw Pulse</span></button>
+      </div>
+      <div id="crosshair" class="crosshair hidden" aria-hidden="true"><i></i><b></b></div>
+      <div class="controls-bar glass" id="driving-controls"><kbd>WASD / ↑↓←→</kbd><span>DRIVE</span><kbd>R</kbd><span>REVERSE</span><kbd>SHIFT</kbd><span>NITRO</span><kbd>SPACE</kbd><span>DRIFT</span><kbd>C</kbd><span>CAMERA</span><span class="drag-hint">↔ DRAG = 360° VIEW</span><kbd>T</kbd><span class="restart-hint">RESTART</span><kbd>ESC</kbd><span>PAUSE</span></div>
+      <div class="controls-bar glass hidden" id="walking-controls"><kbd>WASD / ↑↓←→</kbd><span>WALK</span><kbd>SHIFT</kbd><span>RUN</span><span class="drag-hint">↔ DRAG TO LOOK</span><kbd>ESC</kbd><span>PAUSE</span></div>
+
+      <div class="controls-bar glass hidden" id="aim-controls"><kbd>WASD</kbd><span>WALK</span><span class="drag-hint">DRAG OR ARROWS TO AIM</span><kbd>CLICK</kbd><span>FIRE</span><kbd>R</kbd><span>RECHARGE</span><kbd>Q</kbd><span>HOLSTER</span></div>
+      <div class="touch-controls hidden" id="touch-controls" role="group" aria-label="Touch controls">
+        <div class="touch-cluster">
+          <button class="touch-button" id="touch-camera" type="button" aria-label="Change camera distance">CAMERA</button>
+          <button class="touch-button when-driving" id="touch-reverse" type="button" aria-pressed="false">REVERSE</button>
+          <button class="touch-button" id="touch-recharge" type="button">RECHARGE</button>
+          <button class="touch-button touch-arrow" type="button" data-hold="a" tabindex="-1" aria-label="Left">←</button>
+          <button class="touch-button touch-arrow" type="button" data-hold="d" tabindex="-1" aria-label="Right">→</button>
+        </div>
+        <div class="touch-cluster">
+          <button class="touch-button" type="button" data-hold="shift" tabindex="-1"><span class="when-driving">NITRO</span><span class="when-walking">RUN</span></button>
+          <button class="touch-button when-driving" type="button" data-hold=" " tabindex="-1">DRIFT</button>
+          <button class="touch-button" type="button" data-hold="s" tabindex="-1"><span class="when-driving">BRAKE</span><span class="when-walking">BACK</span></button>
+          <button class="touch-button touch-go" type="button" data-hold="w" tabindex="-1"><span class="when-driving">GAS</span><span class="when-walking">FORWARD</span></button>
+        </div>
+      </div>
+      <section id="start-screen" class="screen-overlay">
+        <div class="start-layout">
+          <div class="hero-copy">
+            <div class="hero-kicker"><span>VEDANTIX MOTORSPORT</span><i></i><span>REAL CITY · PUNE</span></div>
+            <h2>OWN THE<br /><em>PUNE STREETS.</em></h2>
+            <p>Drive through central Pune, take a night job, or explore the city on foot.</p>
+          </div>
+          <div class="event-select glass">
+            <div class="select-heading"><span>SELECT MODE</span><span>PUNE · CENTRAL CITY</span></div>
+            <button id="relay-button" class="event-option active"><span class="event-copy"><b>MIDNIGHT RELAY</b><small>After dark · on-foot action · getaway drive</small></span><span class="event-arrow">↗</span></button>
+            <button id="stories-button" class="event-option"><span class="event-copy"><b>PUNE STORIES</b><small>Four connected missions · campaign progress saved</small></span><span class="event-arrow">↗</span></button>
+            <button id="free-drive-button" class="event-option"><span class="event-copy"><b>FREE DRIVE</b><small>Open road · no timer · explore</small></span><span class="event-arrow">↗</span></button>
+            <button id="sprint-button" class="event-option"><span class="event-copy"><b>PUNE CITY SPRINT</b><small>Hit every gate · beat the clock</small></span><span class="event-arrow">↗</span></button>
+            <button id="pursuit-button" class="event-option"><span class="event-copy"><b>INTERCEPTOR RUN</b><small>Keep moving · evade the patrol</small></span><span class="event-arrow">↗</span></button>
+            <button id="delivery-button" class="event-option"><span class="event-copy"><b>CITY DELIVERY</b><small>Reach five drop points · beat the clock</small></span><span class="event-arrow">↗</span></button>
+            <div class="garage-heading"><span>CHOOSE YOUR RIDE</span><span>6 RIDES</span></div>
+            <div class="garage-grid" id="garage-grid" aria-label="Choose a car">
+              <button class="garage-car" type="button" data-car="urus" aria-pressed="false"><span class="car-swatch car-urus"></span><b>URUS</b><small>TWIN-TURBO V8</small></button>
+              <button class="garage-car selected" type="button" data-car="chiron" aria-pressed="true"><span class="car-swatch car-chiron"></span><b>CHIRON</b><small>QUAD-TURBO W16</small></button>
+              <button class="garage-car" type="button" data-car="comet" aria-pressed="false"><span class="car-swatch car-red"></span><b>COMET</b><small>V8 SUPERCAR</small></button>
+              <button class="garage-car" type="button" data-car="silver" aria-pressed="false"><span class="car-swatch car-silver"></span><b>SILVER GT</b><small>COUPE</small></button>
+              <button class="garage-car" type="button" data-car="mesa" aria-pressed="false"><span class="car-swatch car-black"></span><b>MESA XL</b><small>LUX SUV</small></button>
+              <button class="garage-car" type="button" data-car="volt" aria-pressed="false"><span class="car-swatch car-yellow"></span><b>VOLT S</b><small>SUPERCAR</small></button>
+            </div>
+            <div class="select-footer"><span class="keyboard-hint">WASD / ARROWS TO DRIVE</span><span class="keyboard-hint">E TO ENTER OR EXIT</span><span class="touch-hint">HOLD THE ON-SCREEN BUTTONS TO DRIVE</span></div>
+          </div>
+        </div>
+        <div class="legal-stamp">VEDANTIX CAR RACING <span>·</span> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OPENSTREETMAP CONTRIBUTORS</a> · <a id="map-download" download="pune-central.json">MAP DATA (ODbL)</a> · URUS BY STEVEN GREY · CHIRON BY ALIEEEN</div>
+      </section>
+
+      <section id="pause-screen" class="screen-overlay hidden"><div class="dialog glass"><div class="eyebrow"><i></i> PIT LANE</div><h2>Catch your breath.</h2><p>Your run is paused.</p><button id="resume-button" class="primary-button">BACK TO THE ROAD <span>→</span></button><button id="menu-button" class="secondary-button">CHANGE EVENT</button><button id="restart-button" class="secondary-button">RESTART EVENT</button><button id="quality-button" class="secondary-button">GRAPHICS <span id="quality-label">AUTO</span></button><button id="audio-button" class="secondary-button">AUDIO <span id="audio-label">ON</span></button><div class="dialog-foot keyboard-hint">T restart · Esc resume</div></div></section>
+      <section id="results-screen" class="screen-overlay hidden"><div class="dialog glass results"><div class="eyebrow"><i></i><span id="result-kicker">EVENT COMPLETE</span></div><h2 id="result-title">Clean run.</h2><p id="result-copy">Back on the streets of Pune.</p><div class="result-stat"><span>TIME / SURVIVED</span><b id="result-time">00:00</b></div><button id="again-button" class="primary-button">RUN IT AGAIN <span>↻</span></button><button id="results-menu-button" class="secondary-button">EVENT SELECT</button></div></section>
+      <div id="fps-label" class="fps-label hidden">-- FPS</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

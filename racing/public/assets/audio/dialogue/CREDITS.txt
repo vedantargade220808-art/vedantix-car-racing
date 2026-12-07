@@ -1,0 +1,10 @@
+Vedantix Car Racing English dialogue
+
+The dialogue clips were synthesized with the pretrained Kitten TTS 2 Nano
+English int4 model by KittenML using ONNX Runtime. The game distributes
+generated WAV clips.
+
+Model, lexicon, and voice presets (Apache 2.0):
+https://huggingface.co/KittenML/kitten-tts-2-nano/tree/0843ae614780b04e4260c91b601e374c4b81250d
+Apache 2.0 license: https://www.apache.org/licenses/LICENSE-2.0
+Voice presets: Martha, Otis, Danny, and Grace.
