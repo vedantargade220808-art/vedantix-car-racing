@@ -1,8 +1,6 @@
 # Vedantix Car Racing
 
-A 3D driving game set in central Pune, with six cars, city missions, and a Python pipeline for road-data analysis and English voice generation.
-
-[Play online](https://vedantix-car-racing.onrender.com/) · [Controls](#play) · [Analysis report](racing/analysis/pune-analysis.md)
+A 3D driving game set in central Pune, with a Python pipeline for road-data analysis and English voice generation. [Play online](https://vedantix-car-racing.onrender.com/) · [Controls](#play) · [See the analysis report](racing/analysis/pune-analysis.md)
 
 ## Data science and AI/ML
 
@@ -17,31 +15,28 @@ The road analysis runs as a separate Python project. The game uses the map data 
 
 ## Play
 
-Open the site in a browser with WebGL and pick **Free Drive** for a practice run. The menu also includes Pune City Sprint, City Delivery, Interceptor Run, Pune Stories, and Midnight Relay. To play offline on a computer, select **Code → Download ZIP** on GitHub, extract the ZIP, and double-click the top-level [index.html](index.html).
+On GitHub, select **Code → Download ZIP** and extract it. Double-click the root [index.html](index.html) to play offline in a desktop browser with WebGL and a keyboard. Pick **Free Drive** to explore, or choose a sprint, delivery, pursuit, or story mission from the menu.
 
-| Action | Laptop | Phone or tablet |
-| --- | --- | --- |
-| Accelerate and brake | **W / ↑** and **S / ↓** | Hold **Gas** or **Brake** |
-| Steer | **A / ←** and **D / →** | Hold **←** or **→**, including while holding Gas |
-| Reverse | Stop, press **R**, then hold **W / ↑**. Press **R** at a stop to return to Drive. | Stop, tap **Reverse**, then hold **Gas**. Tap **Drive** at a stop to return to Drive. |
-| Get out or get back in | **E** when stopped or standing near the car | Tap **Exit car** or **Enter car** |
-| Walk or run | **WASD** or arrow keys to walk and **Shift** to run | **Forward**, **Back**, and the left and right buttons to walk. Hold **Run** to move faster. |
-| Nitro and drift | **Shift** and **Space** while driving | Hold **Nitro** or **Drift** |
-| Camera | Drag to look around and press **C** to change distance | Swipe the 3D view to look around and tap **Camera** to change distance |
-| Pause or restart | **Esc** or **T** | Tap the pause button and choose **Restart Event** to restart |
-
-The touch layout fits portrait and landscape screens. Use **Graphics** in the pause menu to choose **Auto**, **High**, or **Performance**. Auto adjusts the rendering quality when needed. Press **F** on a keyboard to show the frame rate.
+| Control | Action |
+| --- | --- |
+| WASD or arrow keys | Drive or walk |
+| E | Enter or exit a car when stopped |
+| Shift | Boost or run |
+| Space | Drift |
+| R | Shift into reverse when stopped |
+| Mouse drag or C | Rotate the camera or change its distance |
+| Esc or T | Pause or restart |
 
 ## Edit and build
 
-Use Node.js 22 or newer and pnpm 10 for web development. Use Python 3.12 or newer to rebuild the offline HTML or run the analysis. Run these commands from the repository root to start the development server.
+Use Python 3.12 or newer, Node.js 22 or newer, and pnpm 10. Run these commands from the repository root to start the development server.
 
 ```sh
 pnpm --dir racing install --frozen-lockfile
-pnpm --dir racing dev
+pnpm --dir racing dev --port 5191
 ```
 
-Open the local game at [127.0.0.1:5190](http://127.0.0.1:5190/).
+Open the local game at [127.0.0.1:5191](http://127.0.0.1:5191/).
 
 | To change | Start here |
 | --- | --- |
@@ -57,28 +52,23 @@ python3 racing/tools/build_standalone.py
 python3 racing/tools/build_standalone.py --check
 ```
 
-To build and preview the same files the website hosts, run these commands and open [127.0.0.1:4190](http://127.0.0.1:4190/).
-
-```sh
-pnpm --dir racing build
-pnpm --dir racing preview
-```
-
 GitHub Actions checks the generated HTML and reproduces the analysis report on pushes and pull requests. [Checks workflow](.github/workflows/checks.yml)
 
-## Publish the website
+## Publish on Render
 
-Push the project files to the `main` branch on GitHub. In Render, choose **New → Static Site**, select **Public Git Repository**, and enter the GitHub repository URL. Use the following settings. [Render Static Sites](https://render.com/docs/static-sites)
+Render serves the same self-contained `index.html` that you can open offline. The initial download includes the game, car models, map, and audio. Rebuild the HTML after changing the game and push the updated files to `main` on GitHub.
+
+Use these settings for the Render Static Site. [Render Static Sites](https://render.com/docs/static-sites)
 
 | Setting | Value |
 | --- | --- |
 | Branch | `main` |
-| Root Directory | `racing` |
-| Build Command | `npx --yes pnpm@10.34.9 install --frozen-lockfile && npx --yes pnpm@10.34.9 build` |
+| Root Directory | Leave blank to use the repository root |
+| Build Command | `mkdir -p dist && cp index.html dist/index.html` |
 | Publish Directory | `dist` |
 | Environment variable | `SKIP_INSTALL_DEPS=true` |
 
-Select **Deploy Static Site** and open the public URL once the build succeeds. After pushing an update to a repository connected by public URL, use **Manual Deploy → Deploy latest commit** in Render.
+After an update, use **Manual Deploy → Deploy latest commit** in Render.
 
 ## Credits
 

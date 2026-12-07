@@ -23,13 +23,9 @@ export class RacingHUD {
     this.byId('menu-button').addEventListener('click', handlers.menu);
     this.byId('results-menu-button').addEventListener('click', handlers.menu);
     this.byId('again-button').addEventListener('click', handlers.again);
-    this.byId('restart-button').addEventListener('click', handlers.again);
     this.byId('quality-button').addEventListener('click', handlers.quality);
     this.byId('audio-button').addEventListener('click', handlers.audio);
     this.byId('reverse-button').addEventListener('click', handlers.reverse);
-    this.byId('touch-reverse').addEventListener('click', handlers.reverse);
-    this.byId('touch-camera').addEventListener('click', handlers.camera);
-    this.byId('touch-recharge').addEventListener('click', handlers.recharge);
     this.byId('interact-button').addEventListener('click', handlers.interact);
     this.byId('pulse-button').addEventListener('click', handlers.equipPulse);
     this.byId('garage-grid').querySelectorAll('[data-car]').forEach(button => {
@@ -79,16 +75,10 @@ export class RacingHUD {
   setQuality(label) { this.byId('quality-label').textContent = label.toUpperCase(); }
   setAudio(enabled) { this.byId('audio-label').textContent = enabled ? 'ON' : 'OFF'; }
   setReverse(enabled) {
-    if (this.reverse === enabled) return;
-    this.reverse = enabled;
-    for (const id of ['reverse-button', 'touch-reverse']) {
-      const button = this.byId(id);
-      button.classList.toggle('active', enabled);
-      button.setAttribute('aria-pressed', String(enabled));
-      button.setAttribute('aria-label', enabled ? 'Shift to drive gear' : 'Shift to reverse gear');
-    }
-    this.byId('reverse-button').title = enabled ? 'Shift to drive (R)' : 'Shift to reverse (R)';
-    this.byId('touch-reverse').textContent = enabled ? 'DRIVE' : 'REVERSE';
+    const button = this.byId('reverse-button');
+    button.classList.toggle('active', enabled);
+    button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    button.title = enabled ? 'Shift to drive (R)' : 'Shift to reverse (R)';
   }
   setSelectedCar(id) {
     this.byId('garage-grid').querySelectorAll('[data-car]').forEach(button => {
@@ -125,10 +115,7 @@ export class RacingHUD {
     if (!aiming) return;
     this.byId('pulse-charge').textContent = `${charge} / ${capacity}`;
     this.byId('pulse-fill').style.width = `${charge / capacity * 100}%`;
-    const touch = this.byId('game-root').classList.contains('touch-input');
-    const rechargeHint = touch ? 'TAP RECHARGE' : 'PRESS R TO RECHARGE';
-    const fireHint = touch ? 'SWIPE TO AIM · TAP THE VIEW' : 'CLICK OR SPACE TO FIRE';
-    this.byId('pulse-caption').textContent = recharging ? 'RECHARGING…' : charge === 0 ? rechargeHint : fireHint;
+    this.byId('pulse-caption').textContent = recharging ? 'RECHARGING…' : charge === 0 ? 'PRESS R TO RECHARGE' : 'CLICK OR SPACE TO FIRE';
   }
 
   setCustody(stage, remaining) {

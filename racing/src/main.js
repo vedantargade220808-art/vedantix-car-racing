@@ -10,15 +10,9 @@ import { MidnightRelay } from './world/MidnightRelay.js';
 import { CityStories } from './world/CityStories.js';
 import { CityPulse } from './actors/CityPulse.js';
 import { RacingHUD } from './ui/RacingHUD.js';
-import { TouchControls } from './ui/TouchControls.js';
-import { RenderQuality } from './rendering/RenderQuality.js';
 import './style.css';
 
 const root = document.getElementById('game-root');
-root.classList.toggle('touch-input', window.matchMedia('(pointer: coarse)').matches);
-window.addEventListener('pointerdown', event => {
-  if (event.pointerType === 'touch') root.classList.add('touch-input');
-}, { capture: true, passive: true });
 document.getElementById('map-download').href = puneMapUrl;
 
 function showStartupError(message) {
@@ -35,9 +29,11 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 } catch (error) {
-  showStartupError('3D graphics could not start. Try a browser with WebGL support and hardware acceleration.');
+  showStartupError('3D graphics could not start. Enable hardware acceleration or open the game in another desktop browser with WebGL.');
   throw error;
 }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.04;
@@ -51,6 +47,7 @@ scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xffe4bf, 2.45);
 sun.position.set(-170, 250, 145);
 sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -65; sun.shadow.camera.right = 65;
 sun.shadow.camera.top = 65; sun.shadow.camera.bottom = -65;
 sun.shadow.camera.near = 240; sun.shadow.camera.far = 430;
@@ -59,10 +56,6 @@ sun.shadow.normalBias = 0.035;
 sun.shadow.radius = 4;
 scene.add(sun);
 scene.add(sun.target);
-const renderQuality = new RenderQuality(renderer, sun.shadow, {
-  compact: window.matchMedia('(pointer: coarse)').matches,
-});
-renderQuality.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const fill = new THREE.DirectionalLight(0xb9d6da, 0.72);
 fill.position.set(150, 80, -180);
 scene.add(fill);
@@ -119,16 +112,13 @@ const state = {
   timer: 0, eventDuration: 0, elapsed: 0, gatesPassed: 0,
   gateCount: 8, onFoot: false, walkYaw: 0, walkSpeed: 0,
   aiming: false, aimPitch: -0.045, tagTime: 0,
-  cameraIndex: 0, showFps: false, offroad: false,
+  cameraIndex: 0, qualityHigh: true, showFps: false, offroad: false,
   cameraOrbitYaw: 0, cameraOrbitPitch: 0.27,
   fps: 0, uiClock: 0, offroadClock: 0,
   time: 0, idleTime: 0,
   collisionCooldown: 0, cameraShake: 0,
 };
-const keyboard = new Set();
-const playKeys = new Set(['w', 'a', 's', 'd', ' ', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
-const touchControls = new TouchControls(document.getElementById('touch-controls'), canPlay);
-const hasInput = key => keyboard.has(key) || touchControls.has(key);
+const input = new Set();
 const cameraDistances = [7.4, 10.8, 15.5];
 const cameraTarget = new THREE.Vector3();
 const desiredCamera = new THREE.Vector3();
@@ -144,17 +134,6 @@ let fpsClock = 0;
 let fpsFrames = 0;
 let cameraLastFov = camera.fov;
 let snapCamera = true;
-let cameraDrag = null;
-
-function canPlay() {
-  return state.active && !state.paused && !state.finished && !inCustody();
-}
-
-function clearGameInput() {
-  keyboard.clear();
-  touchControls.clear();
-  clearCameraDrag();
-}
 
 function setCarPose(car, x, z, yaw, y = terrainHeight(x, z) + 0.03) {
   car.root.position.set(x, y, z);
@@ -216,7 +195,7 @@ function resetRun(mode) {
   if (mode === 'story') stories.start();
   if (mode === 'relay') relay.start();
   setAfterDark(mode === 'relay');
-  clearGameInput();
+  input.clear();
   for (const entry of traffic) { entry.t = entry.start; entry.car.speed = 0; }
   state.gatesPassed = 0;
   state.offroad = false;
@@ -246,11 +225,8 @@ function resetRun(mode) {
   hud.hideStart(); hud.hideResults(); hud.setPaused(false); hud.setMode(mode);
   hud.setOnFoot(false, false);
   hud.setCustody('idle', 0);
-  touchControls.setActive(true);
   hud.clearDialogue();
-  if (mode === 'free') {
-    hud.toast(root.classList.contains('touch-input') ? 'HOLD GAS TO DRIVE · SWIPE TO LOOK' : 'WASD / ARROWS TO DRIVE · E EXIT VEHICLE', 3200);
-  }
+  if (mode === 'free') hud.toast('WASD DRIVE  ·  E EXIT VEHICLE', 3200);
   if (mode === 'sprint') hud.toast('PUNE CITY SPRINT · PASS ALL 8 GATES', 2700);
   if (mode === 'delivery') hud.toast('DELIVERY RUN · REACH ALL 5 DROP POINTS', 2700);
   if (mode === 'pursuit') hud.toast('INTERCEPTOR DEPLOYED  ·  OPEN THE GAP', 2700);
@@ -270,8 +246,7 @@ function finishRun(won, title, copy) {
   setAiming(false);
   pulse.reset();
   if (state.mode === 'relay') relay.reset();
-  clearGameInput();
-  touchControls.setActive(false);
+  input.clear();
   hud.setPaused(false);
   hud.showResults({ won, title, copy, time: formatTime(state.elapsed) });
 }
@@ -286,14 +261,13 @@ function formatTime(seconds) {
 function setPaused(value) {
   if (!state.active || state.finished || inCustody()) return;
   if (value) {
-    clearGameInput();
+    input.clear();
     audio.stopDialogue();
   } else {
     audio.start();
   }
   state.paused = value;
   hud.setPaused(value);
-  touchControls.setActive(canPlay());
 }
 
 function openMenu() {
@@ -314,8 +288,7 @@ function openMenu() {
   police.reset();
   stories.reset();
   relay.reset();
-  clearGameInput();
-  touchControls.setActive(false);
+  input.clear();
   world.setRouteVisible?.(false);
   setAfterDark(false);
   gate.visible = false;
@@ -343,8 +316,16 @@ function setAfterDark(enabled) {
 }
 
 function changeQuality() {
-  renderQuality.cycleMode();
-  hud.setQuality(renderQuality.mode);
+  state.qualityHigh = !state.qualityHigh;
+  const scale = Math.min(window.devicePixelRatio || 1, state.qualityHigh ? 1.5 : 0.9);
+  renderer.setPixelRatio(scale);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const mapSize = state.qualityHigh ? 2048 : 1024;
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
+  sun.shadow.mapSize.set(mapSize, mapSize);
+  sun.shadow.needsUpdate = true;
+  hud.setQuality(state.qualityHigh ? 'HIGH' : 'PERFORMANCE');
 }
 
 function toggleAudio() {
@@ -364,18 +345,7 @@ function toggleReverse() {
   state.gear = 1;
   audio.shift();
   hud.setReverse(state.reverse);
-  const gas = root.classList.contains('touch-input') ? 'GAS' : 'W OR ↑';
-  hud.toast(state.reverse ? 'REVERSE GEAR · HOLD ' + gas + ' TO BACK UP' : 'DRIVE GEAR SELECTED', 1800);
-}
-
-function changeCamera() {
-  if (!canPlay()) return;
-  state.cameraIndex = (state.cameraIndex + 1) % cameraDistances.length;
-  hud.toast('CAMERA ' + (state.cameraIndex + 1) + ' / 3');
-}
-
-function rechargePulse() {
-  if (canPlay() && state.aiming && state.onFoot) pulse.recharge();
+  hud.toast(state.reverse ? 'REVERSE GEAR · HOLD W TO BACK UP' : 'DRIVE GEAR SELECTED', 1800);
 }
 
 hud.bind({
@@ -384,8 +354,6 @@ hud.bind({
   resume: () => setPaused(false),
   menu: openMenu,
   again: () => resetRun(state.mode),
-  camera: changeCamera,
-  recharge: rechargePulse,
   quality: changeQuality,
   audio: toggleAudio,
   reverse: toggleReverse,
@@ -395,46 +363,43 @@ hud.bind({
 });
 hud.setMode('free');
 hud.setSelectedCar(selectedCarId);
-hud.setQuality(renderQuality.mode);
+hud.setQuality('HIGH');
 hud.setAudio(true);
 
 function onKeyDown(event) {
   const key = event.key.toLowerCase();
-  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (['w', 'a', 's', 'd', ' ', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
   if (key === 'escape') {
-    if (state.active && !event.repeat) setPaused(!state.paused);
+    if (state.active) setPaused(!state.paused);
     return;
   }
   if (state.paused) {
     if (key === 't' && !event.repeat) resetRun(state.mode);
     return;
   }
-  if (key === 'f' && !event.repeat) state.showFps = !state.showFps;
-  if (!canPlay()) return;
-  if (playKeys.has(key)) event.preventDefault();
-  if (event.repeat) return;
-  if (key === 'c') { changeCamera(); return; }
-  if (key === 'e') { toggleVehicle(); return; }
-  if (key === 'q') { togglePulse(); return; }
-  if (key === ' ' && state.aiming) { firePulse(); return; }
-  if (key === 'r') {
-    if (state.aiming && state.onFoot) rechargePulse();
+  if ((key === 'c' || key === 'f') && !event.repeat) {
+    if (key === 'c') { state.cameraIndex = (state.cameraIndex + 1) % cameraDistances.length; hud.toast(`CAMERA ${state.cameraIndex + 1} / 3`); }
+    if (key === 'f') state.showFps = !state.showFps;
+  }
+  if (key === 'e' && !event.repeat) { toggleVehicle(); return; }
+  if (key === 'q' && !event.repeat) { togglePulse(); return; }
+  if (key === ' ' && state.aiming && !event.repeat) { firePulse(); return; }
+  if (key === 'r' && !event.repeat) {
+    if (state.aiming && state.onFoot && !inCustody()) pulse.recharge();
     else toggleReverse();
     return;
   }
-  if (key === 't') { resetRun(state.mode); return; }
-  if (playKeys.has(key)) keyboard.add(key);
+  if (key === 't' && state.active && !inCustody() && !event.repeat) { resetRun(state.mode); return; }
+  if (state.active && !inCustody()) input.add(key);
 }
-function onKeyUp(event) { keyboard.delete(event.key.toLowerCase()); }
+function onKeyUp(event) { input.delete(event.key.toLowerCase()); }
 window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
-window.addEventListener('blur', clearGameInput);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearGameInput();
-});
+window.addEventListener('blur', () => input.clear());
 
+let cameraDrag = null;
 renderer.domElement.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || cameraDrag || !canPlay()) return;
+  if (event.button !== 0 || inCustody()) return;
   cameraDrag = {
     id: event.pointerId, x: event.clientX, y: event.clientY,
     aiming: state.aiming, travel: 0,
@@ -458,15 +423,9 @@ renderer.domElement.addEventListener('pointermove', event => {
 function finishCameraDrag(event) {
   if (!cameraDrag || cameraDrag.id !== event.pointerId) return;
   const fire = event.type === 'pointerup' && cameraDrag.aiming && cameraDrag.travel <= 4;
-  clearCameraDrag();
-  if (fire) firePulse();
-}
-function clearCameraDrag() {
-  if (!cameraDrag) return;
-  const pointerId = cameraDrag.id;
   cameraDrag = null;
   root.classList.remove('camera-dragging');
-  if (renderer.domElement.hasPointerCapture(pointerId)) renderer.domElement.releasePointerCapture(pointerId);
+  if (fire) firePulse();
 }
 renderer.domElement.addEventListener('pointerup', finishCameraDrag);
 renderer.domElement.addEventListener('pointercancel', finishCameraDrag);
@@ -475,7 +434,7 @@ renderer.domElement.addEventListener('lostpointercapture', finishCameraDrag);
 function resize() {
   camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
   camera.updateProjectionMatrix();
-  renderQuality.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+  renderer.setSize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', resize);
 
@@ -525,10 +484,7 @@ function stopVehicle() {
 }
 
 function placeOnFoot(position, yaw) {
-  touchControls.clear();
-  clearCameraDrag();
   state.onFoot = true;
-  hud.setOnFoot(true, true);
   state.walkYaw = yaw;
   state.walkSpeed = 0;
   avatar.root.position.copy(position);
@@ -548,10 +504,7 @@ function toggleVehicle() {
       hud.toast('MOVE CLOSER TO YOUR CAR', 1600);
       return;
     }
-    touchControls.clear();
-    clearCameraDrag();
     state.onFoot = false;
-    hud.setOnFoot(false, true);
     avatar.root.visible = false;
     setAiming(false);
     state.cameraOrbitYaw = 0;
@@ -578,12 +531,12 @@ function toggleVehicle() {
 function updateWalking(dt) {
   if (state.aiming) {
     moveAim(
-      (Number(keyboard.has('arrowleft')) - Number(keyboard.has('arrowright'))) * dt * 1.65,
-      (Number(keyboard.has('arrowup')) - Number(keyboard.has('arrowdown'))) * dt * 1.15,
+      (Number(input.has('arrowleft')) - Number(input.has('arrowright'))) * dt * 1.65,
+      (Number(input.has('arrowup')) - Number(input.has('arrowdown'))) * dt * 1.15,
     );
   }
   const viewYaw = state.walkYaw + state.cameraOrbitYaw;
-  const walkingKey = (key, arrow) => hasInput(key) || (!state.aiming && hasInput(arrow));
+  const walkingKey = (key, arrow) => input.has(key) || (!state.aiming && input.has(arrow));
   const forwardInput = Number(walkingKey('w', 'arrowup')) - Number(walkingKey('s', 'arrowdown'));
   const sideInput = Number(walkingKey('a', 'arrowleft')) - Number(walkingKey('d', 'arrowright'));
   const position = avatar.root.position;
@@ -593,7 +546,7 @@ function updateWalking(dt) {
     Math.cos(viewYaw) * forwardInput - Math.sin(viewYaw) * sideInput,
   );
   const length = movement.length();
-  let pace = length > 0 ? state.aiming ? 1.75 : hasInput('shift') ? 5.3 : 2.0 : 0;
+  let pace = length > 0 ? state.aiming ? 1.75 : input.has('shift') ? 5.3 : 2.0 : 0;
   state.walkSpeed = THREE.MathUtils.damp(state.walkSpeed, pace, 11, dt);
   if (pace > 0) {
     movement.multiplyScalar(1 / length);
@@ -626,10 +579,7 @@ function nearTraffic() {
 }
 
 function setAiming(aiming) {
-  if (state.aiming !== aiming) {
-    snapCamera = true;
-    clearCameraDrag();
-  }
+  if (state.aiming !== aiming) snapCamera = true;
   state.aiming = aiming;
   state.tagTime = 0;
   if (aiming) state.aimPitch = -0.045;
@@ -682,12 +632,12 @@ function firePulse() {
 function updatePlayer(dt) {
   const performance = GARAGE_CARS[selectedCarId].performance;
   const topSpeed = performance.topSpeed / 3.6;
-  const up = hasInput('w') || hasInput('arrowup');
-  const down = hasInput('s') || hasInput('arrowdown');
-  const left = hasInput('a') || hasInput('arrowleft');
-  const rightKey = hasInput('d') || hasInput('arrowright');
-  const drift = hasInput(' ');
-  const nitro = !state.reverse && hasInput('shift') && state.nitro > 0 && state.speed > 2;
+  const up = input.has('w') || input.has('arrowup');
+  const down = input.has('s') || input.has('arrowdown');
+  const left = input.has('a') || input.has('arrowleft');
+  const rightKey = input.has('d') || input.has('arrowright');
+  const drift = input.has(' ');
+  const nitro = !state.reverse && input.has('shift') && state.nitro > 0 && state.speed > 2;
   // At yaw 0 the car points south (+Z); positive yaw turns left (east).
   const steer = (left ? 1 : 0) - (rightKey ? 1 : 0);
 
@@ -855,8 +805,7 @@ function updatePolice(dt) {
     speed: state.onFoot ? state.walkSpeed : state.speed, inCar: !state.onFoot, time: state.time,
   });
   if (event === 'arrested') {
-    clearGameInput();
-    touchControls.setActive(false);
+    input.clear();
     stopVehicle();
     setAiming(false);
     pulse.reset();
@@ -881,8 +830,7 @@ function updatePolice(dt) {
       terrainHeight(point.x, point.z) + 0.06,
       point.z - Math.sin(yaw) * 2.25,
     ), yaw);
-    clearGameInput();
-    touchControls.setActive(canPlay());
+    input.clear();
     speakLine('player-release', 4300);
     hud.toast('RELEASED · YOUR CAR IS NEARBY', 2300);
   } else if (event === 'escaped') {
@@ -958,10 +906,7 @@ function updateRelay(dt) {
   if (outcome === 'arrived') {
     speakLine('medha-relay', 4100);
   }
-  if (outcome === 'tagging') {
-    const touch = root.classList.contains('touch-input');
-    hud.toast(touch ? 'DRAW PULSE · SWIPE TO AIM · TAP TO TAG' : 'Q DRAW PULSE · DRAG TO AIM · CLICK TO TAG', 4200);
-  }
+  if (outcome === 'tagging') hud.toast('Q DRAW PULSE · DRAG TO AIM · CLICK TO TAG', 4200);
   if (outcome === 'collected') hud.toast('PARCEL SECURED · BACK TO YOUR CAR', 2600);
   if (outcome === 'delivery') dispatchPolice('PATROL INBOUND · REACH THE HANDOFF');
   if (outcome === 'complete') finishRun(true, 'Relay complete.', 'The late-night parcel reached its handoff.');
@@ -1057,15 +1002,11 @@ function updateHUD() {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const elapsed = Math.max(0, (now - lastFrame) / 1000);
-  const dt = Math.min(elapsed, 0.05);
+  const dt = Math.min((now - lastFrame) / 1000, 0.05);
   lastFrame = now;
   state.time += dt;
-  if (elapsed > 1) { fpsClock = 0; fpsFrames = 0; }
-  else { fpsClock += elapsed; fpsFrames++; }
+  fpsClock += dt; fpsFrames++;
   if (fpsClock >= 0.5) { state.fps = fpsFrames / fpsClock; fpsClock = 0; fpsFrames = 0; }
-  if (state.active && !state.paused && !inCustody()) renderQuality.observeFrame(elapsed * 1000);
-  else renderQuality.resetSamples();
   if (!state.active) {
     state.idleTime += dt;
     const pose = world.getPoint(0.02 + Math.sin(state.idleTime * 0.018) * 0.006);

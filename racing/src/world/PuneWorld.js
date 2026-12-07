@@ -6,7 +6,6 @@ import { createPuneAfterDark, getBridgeCrossing } from './PuneNight.js';
 
 const CELL_SIZE = 72;
 const BUILDING_TILE_SIZE = 350;
-const ROAD_MARKING_TILE_SIZE = 520;
 
 function seeded(seed) {
   let value = seed >>> 0;
@@ -385,46 +384,37 @@ function getMapBounds(roads, buildings) {
 function addRoadMarkings(scene, roads) {
   const geometry = new THREE.BoxGeometry(0.12, 0.024, 2.4);
   const material = new THREE.MeshStandardMaterial({ color: 0xd3d0c3, roughness: 0.86, metalness: 0 });
-  const tiles = new Map();
+  const entries = [];
   const dummy = new THREE.Object3D();
-  const limit = 26_000;
-  let count = 0;
   for (const road of roads) {
-    if (count >= limit) break;
     if (!road.driveable || !road.points || road.points.length < 2) continue;
     if (!['motorway', 'trunk', 'primary', 'secondary', 'tertiary'].includes(road.class)) continue;
     let travelled = 0;
     let nextDash = 1.4;
-    for (let i = 1; i < road.points.length && count < limit; i++) {
+    for (let i = 1; i < road.points.length && entries.length < 26000; i++) {
       const a = road.points[i - 1];
       const b = road.points[i];
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       const length = Math.hypot(dx, dz);
       if (length < 0.1) continue;
-      while (nextDash < travelled + length && count < limit) {
+      while (nextDash < travelled + length && entries.length < 26000) {
         const t = (nextDash - travelled) / length;
-        const x = a[0] + dx * t;
-        const z = a[1] + dz * t;
-        const tile = `${Math.floor(x / ROAD_MARKING_TILE_SIZE)},${Math.floor(z / ROAD_MARKING_TILE_SIZE)}`;
-        if (!tiles.has(tile)) tiles.set(tile, []);
-        dummy.position.set(x, 0.079, z);
+        dummy.position.set(a[0] + dx * t, 0.079, a[1] + dz * t);
         dummy.rotation.set(0, Math.atan2(dx, dz), 0);
         dummy.updateMatrix();
-        tiles.get(tile).push(dummy.matrix.clone());
-        count++;
+        entries.push(dummy.matrix.clone());
         nextDash += 8;
       }
       travelled += length;
     }
   }
-  for (const entries of tiles.values()) {
-    const markings = new THREE.InstancedMesh(geometry, material, entries.length);
-    entries.forEach((matrix, index) => markings.setMatrixAt(index, matrix));
-    markings.computeBoundingSphere();
-    markings.name = 'Pune primary road centre dashes';
-    scene.add(markings);
-  }
+  if (!entries.length) return;
+  const markings = new THREE.InstancedMesh(geometry, material, entries.length);
+  entries.forEach((matrix, index) => markings.setMatrixAt(index, matrix));
+  markings.instanceMatrix.needsUpdate = true;
+  markings.name = 'Pune primary road centre dashes';
+  scene.add(markings);
 }
 
 function addLabel(scene, name, x, z) {
@@ -597,18 +587,19 @@ export async function createPuneWorld(scene, renderer) {
   }
 
   function buildingAt(x, z, radius) {
-    const minCellX = Math.floor((x - radius) / CELL_SIZE);
-    const maxCellX = Math.floor((x + radius) / CELL_SIZE);
-    const minCellZ = Math.floor((z - radius) / CELL_SIZE);
-    const maxCellZ = Math.floor((z + radius) / CELL_SIZE);
-    const radiusSquared = radius * radius;
-    for (let cx = minCellX; cx <= maxCellX; cx++) for (let cz = minCellZ; cz <= maxCellZ; cz++) {
-      const candidates = buildingBins.get(cellKey(cx, cz));
+    const cx = Math.floor(x / CELL_SIZE);
+    const cz = Math.floor(z / CELL_SIZE);
+    const checked = new Set();
+    for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
+      const candidates = buildingBins.get(cellKey(cx + ox, cz + oz));
       if (!candidates) continue;
       for (const index of candidates) {
+        if (checked.has(index)) continue;
+        checked.add(index);
         const building = collisionBuildings[index];
         if (x < building.minX - radius || x > building.maxX + radius || z < building.minZ - radius || z > building.maxZ + radius) continue;
         let inside = false;
+        let nearestSquared = Infinity;
         const points = building.points;
         for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
           const [ax, az] = points[j];
@@ -620,9 +611,9 @@ export async function createPuneWorld(scene, renderer) {
           const t = THREE.MathUtils.clamp(((x - ax) * vx + (z - az) * vz) / lengthSquared, 0, 1);
           const dx = x - (ax + vx * t);
           const dz = z - (az + vz * t);
-          if (dx * dx + dz * dz <= radiusSquared) return true;
+          nearestSquared = Math.min(nearestSquared, dx * dx + dz * dz);
         }
-        if (inside) return true;
+        if (inside || nearestSquared <= radius * radius) return true;
       }
     }
     return false;

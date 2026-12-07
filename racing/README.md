@@ -4,7 +4,7 @@ Vedantix Car Racing is a 3D browser game set in Pune. **Pune Stories** has four 
 
 ## Play
 
-Open the hosted game on a phone, tablet, or computer. To play offline, open `index.html` from the project’s top-level folder in a desktop browser. Touch controls, setup, and build instructions are in the [project README](../README.md#play).
+Open `index.html` from the project’s top-level folder in your browser. Setup and build instructions are in the [project README](../README.md).
 
 ## Controls
 
@@ -13,7 +13,7 @@ Open the hosted game on a phone, tablet, or computer. To play offline, open `ind
 - **Q** to draw or put away the fictional Pulse sidearm while on foot. **Drag the mouse** or use the **Arrow keys** to aim, **Click** or press **Space** to fire, and press **R** to recharge.
 - **Shift** to use nitro in the car or run on foot. **Space** to drift. **R** to select reverse when stopped.
 - **Drag the mouse** to orbit the camera. Press **C** to change the camera distance, **Esc** to pause, **T** to restart the current event or mission, and **F** to show the frame rate.
-- The game starts on **Auto** graphics. In the pause menu, choose **High** for the full effects or **Performance** for lower rendering cost.
+- The game starts on **High** graphics. You can choose **Performance** in the pause menu.
 - Dialogue appears in English. Turn **Audio** on to hear the included voice clips. The volume of the engine and other effects lowers during dialogue.
 - If the police catch you, a 3D holding-cell scene plays. Your car is nearby when you’re released, and you can retry your current story mission.
 
