@@ -2,7 +2,7 @@
 
 A 3D driving game set in central Pune, with six cars, city missions, and a Python pipeline for road-data analysis and English voice generation.
 
-[Controls](#play) · [Analysis report](racing/analysis/pune-analysis.md)
+[Play online](https://vedantix-car-racing.onrender.com/) · [Controls](#play) · [Analysis report](racing/analysis/pune-analysis.md)
 
 ## Data science and AI/ML
 
