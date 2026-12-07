@@ -1,80 +1,136 @@
-# Vedantix Car Racing
+ # 🏎️ Vedantix Car Racing
 
-A 3D driving game set in central Pune, with a Python pipeline for road-data analysis and English voice generation. [Play online](https://vedantix-car-racing.onrender.com/) · [Controls](#play) · [See the analysis report](racing/analysis/pune-analysis.md)
+A 3D browser-based car racing and driving game set in central Pune, combining game development, real-world map data, data science, and AI-generated voice dialogue.
 
-## Data science and AI/ML
+## 🚀 Play Online
 
-| Skill | How this project uses it |
-| --- | --- |
-| **Python and geospatial data processing** | Crop OpenStreetMap data to central Pune, project coordinates into metres, and discard duplicate or invalid road records. [Map extraction](racing/tools/extract_pune_map.py) · [Data preparation](racing/analysis/analyze_roads.py) |
-| **Exploratory data analysis and feature engineering** | Use pandas and NumPy to profile **6,075 road parts** and measure length, straightness, and turn angles. [Analysis report](racing/analysis/pune-analysis.md) |
-| **Unsupervised learning and model evaluation** | Compare scikit-learn K-means models across two to seven clusters. Keep parts from the same OSM way together during training, validation, and testing. Three clusters achieved **0.473 silhouette** on the held-out set. [Reproduce the analysis](racing/analysis/README.md) |
-| **Neural text-to-speech and audio processing** | Run pretrained Kitten TTS 2 Nano with ONNX Runtime, normalize the audio levels, and export ten English dialogue clips. [Python voice generator](racing/tools/generate_dialogue.py) · [Regenerate the dialogue](racing/README.md#regenerate-the-english-voices) |
+https://vedantix-car-racing.onrender.com/
 
-The road analysis runs as a separate Python project. The game uses the map data for play and the generated WAV clips for dialogue.
+Play directly in your browser without installing the game.
 
-## Play
+## 🎮 Game Features
 
-On GitHub, select **Code → Download ZIP** and extract it. Double-click the root [index.html](index.html) to play offline in a desktop browser with WebGL and a keyboard. Pick **Free Drive** to explore, or choose a sprint, delivery, pursuit, or story mission from the menu.
+- Interactive 3D driving environment
+- Real-world Pune map
+- Six playable cars
+- Free Drive mode
+- Racing and story missions
+- Keyboard driving controls
+- AI-generated voice dialogue
+- Online and offline gameplay
 
-| Control | Action |
-| --- | --- |
-| WASD or arrow keys | Drive or walk |
-| E | Enter or exit a car when stopped |
+## 🧠 Data Science & AI
+
+- Geospatial Data Processing
+- Exploratory Data Analysis
+- Feature Engineering
+- K-Means Clustering
+- Unsupervised Machine Learning
+- Model Evaluation
+- Neural Text-to-Speech
+
+## 📊 Machine Learning Performance
+
+| Metric | Result |
+|---|---:|
+| Road Segments | 6,075 |
+| Algorithm | K-Means Clustering |
+| Selected Clusters | 3 |
+| Test Silhouette Score | 0.473 |
+
+The road-data analysis is a separate Python component of the project.
+
+## 🛠️ Technologies Used
+
+- HTML, CSS & JavaScript
+- Three.js
+- WebGL
+- Vite
+- Python
+- Pandas & NumPy
+- Scikit-learn
+- ONNX Runtime
+- OpenStreetMap
+- Git & GitHub
+- Render
+
+## 🎮 Game Controls
+
+| Key | Action |
+|---|---|
+| W / A / S / D | Driving and movement |
+| Arrow Keys | Driving and movement |
+| E | Enter or exit car |
 | Shift | Boost or run |
 | Space | Drift |
-| R | Shift into reverse when stopped |
-| Mouse drag or C | Rotate the camera or change its distance |
-| Esc or T | Pause or restart |
+| R | Reverse gear |
+| C | Change camera distance |
+| Esc | Pause |
+| T | Restart |
 
-## Edit and build
+## 📥 How to Download
 
-Use Python 3.12 or newer, Node.js 22 or newer, and pnpm 10. Run these commands from the repository root to start the development server.
+### Option 1: Download ZIP
 
-```sh
+1. Click the green **Code** button.
+2. Select **Download ZIP**.
+3. Extract the ZIP file.
+4. Open `index.html` in your desktop browser.
+5. Start playing.
+
+### Option 2: Clone Repository
+
+```bash
+git clone https://github.com/vedantargade220808-art/vedantix-car-racing.git
+```
+
+```bash
+cd vedantix-car-racing
+```
+
+Open `index.html` in your browser.
+
+## 💻 Development Setup
+
+Requirements: Python 3.12+, Node.js 22+, and pnpm 10.
+
+```bash
 pnpm --dir racing install --frozen-lockfile
 pnpm --dir racing dev --port 5191
 ```
 
-Open the local game at [127.0.0.1:5191](http://127.0.0.1:5191/).
+Open:
 
-| To change | Start here |
-| --- | --- |
-| Driving controls and modes | [Game entry point](racing/src/main.js) |
-| English dialogue and playback | [Dialogue lines](racing/src/audio/dialogue.tsv) · [Audio code](racing/src/audio/) |
-| Map analysis and clustering | [Python analysis](racing/analysis/analyze_roads.py) |
-| Offline HTML packaging | [Python build script](racing/tools/build_standalone.py) |
+http://127.0.0.1:5191
 
-After changing the game source, rebuild the offline HTML. Use `--check` to verify that its contents match the source.
+## ☁️ Deployment
 
-```sh
-python3 racing/tools/build_standalone.py
-python3 racing/tools/build_standalone.py --check
+The game is hosted on Render as a Static Site.
+
+## 📁 Project Structure
+
+```text
+vedantix-car-racing/
+├── .github/
+├── racing/
+├── index.html
+├── start.sh
+├── .gitignore
+└── README.md
 ```
 
-GitHub Actions checks the generated HTML and reproduces the analysis report on pushes and pull requests. [Checks workflow](.github/workflows/checks.yml)
+## 📚 Credits
 
-## Publish on Render
+- Map data: [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) — ODbL 1.0
+- Lamborghini Urus model: Steven Grey — CC BY-NC 4.0
+- Bugatti Chiron model: ALIEEEN — CC BY 4.0
+- Character models: Microsoft Rocketbox and Rohit Biradar's GLB conversions — MIT
+- AI Voice: Kitten TTS 2 Nano
 
-Render serves the same self-contained `index.html` that you can open offline. The initial download includes the game, car models, map, and audio. Rebuild the HTML after changing the game and push the updated files to `main` on GitHub.
+See the game documentation and bundled third-party notices for additional licensing details.
 
-Use these settings for the Render Static Site. [Render Static Sites](https://render.com/docs/static-sites)
+## 👨‍💻 Developed By
 
-| Setting | Value |
-| --- | --- |
-| Branch | `main` |
-| Root Directory | Leave blank to use the repository root |
-| Build Command | `mkdir -p dist && cp index.html dist/index.html` |
-| Publish Directory | `dist` |
-| Environment variable | `SKIP_INSTALL_DEPS=true` |
+**Vedant**
 
-After an update, use **Manual Deploy → Deploy latest commit** in Render.
-
-## Credits
-
-- Central Pune map © OpenStreetMap contributors, distributed under ODbL 1.0. Download the processed database from **Map Data** on the start screen or get [pune-central.json](racing/public/assets/maps/pune-central.json). [OpenStreetMap copyright and license](https://www.openstreetmap.org/copyright)
-- The Lamborghini Urus model by Steven Grey is licensed under CC BY-NC 4.0 for noncommercial use. The Bugatti Chiron model by ALIEEEN and its modifications are credited under CC BY 4.0. [Urus credits](racing/public/assets/vehicles/lamborghini-urus/CREDITS.txt) · [Chiron credits](racing/public/assets/vehicles/bugatti-chiron/CREDITS.txt)
-- The character models and animations use Microsoft Rocketbox and Rohit Biradar's GLB conversions under MIT. [Character credits and license](racing/public/assets/people/CREDITS.txt)
-- English dialogue was generated with the pretrained Kitten TTS 2 Nano model. [Voice credits](racing/public/assets/audio/dialogue/CREDITS.txt)
-
-The standalone HTML includes third-party notices in its source. For more details, see the [game documentation](racing/README.md).
+[GitHub Profile](https://github.com/vedantargade220808-art)
